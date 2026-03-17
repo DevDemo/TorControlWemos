@@ -1,0 +1,353 @@
+#include <ESP8266WiFi.h>
+#include "ESP8266WebServer.h"
+
+#ifndef STASSID
+#define STASSID "SSID"
+#define STAPSK "PASS"
+#define TOR_AUF  D5
+#define TOR_ZU   D6
+#endif
+
+const char* ssid = STASSID;
+const char* password = STAPSK;
+
+const char* host = "djxmmx.net";
+const uint16_t port = 17;
+
+
+// festeIP = false -> IP-Adresse über DHCP vergeben
+// festeIP = true -> IP Gateway und Subnetz festlegen
+bool festeIP = false;
+
+// IP, Gateway und Subnetz festlegen
+IPAddress ip(192,168,2,200);
+IPAddress gateway(192,168,2,1);
+IPAddress subnet(255,255,255,0);
+
+// Webserver Port 80
+WiFiServer Server(80);
+
+// Client-Objekt mit dem Namen Client erstellen
+WiFiClient Client;
+
+
+void setup() {
+  Serial.begin(115200);
+
+  // We start by connecting to a WiFi network
+
+  Serial.println();
+  Serial.println();
+  Serial.print("Connecting to ");
+  Serial.println(ssid);
+
+  /* Explicitly set the ESP8266 to be a WiFi-client, otherwise, it by default,
+     would try to act as both a client and an access-point and could cause
+     network-issues with your other WiFi-devices on your WiFi-network. */
+  //WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+  // wenn eine statische IP-Adresse verwendet wird
+  if (festeIP) WiFi.config(ip, gateway, subnet);
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  // IP des Servers/des verbundenen Computers anzeigen
+  Serial.print("Server: ");
+  Serial.println(WiFi.SSID());
+  Serial.println("WiFi connected");
+  // IP des Wemos D1 anzeigen
+  if (festeIP) Serial.print("Statische IP Adresse: ");
+  else Serial.print("IP Adresse DHCP: ");
+  Serial.println(WiFi.localIP());
+
+  Server.begin();
+
+
+}
+
+void loop() {
+  static bool wait = false;
+
+  // auf Clienten warten ...
+  Client = Server.available();
+  if (Client)
+  {
+  boolean SeiteAufbauen = true;
+  String SchaltungLesen;
+
+  while (Client.connected())
+  {
+    if (Client.available())
+    {
+      char Zeichen = Client.read();
+      Serial.print(Zeichen);
+
+      if (Zeichen == '\n')
+      {
+        if (SeiteAufbauen)
+        {
+          Client.println("HTTP/1.1 200 OK");
+          Client.println("Content-type:text/html");
+          Client.println();
+
+          Client.println("<!doctype html>");
+          Client.println("<html>");
+          Client.println("<body>");
+          Client.println("<body style='text-align:left;'>");
+
+          // LOGO
+          Client.println("<div style='margin-bottom:20px;'>");
+          Client.println(R"rawliteral(
+          <!-- LOGO -->
+          <?xml version="1.0" encoding="utf-8"?>
+          <svg viewBox="0 0 192 110" width="200">
+          <style type="text/css">
+	        .st0{fill:#009BDE;}
+	        	.st1{clip-path:url(#SVGID_2_);fill:none;stroke:#000000;stroke-width:2.8812;stroke-linejoin:round;stroke-miterlimit:3.864;}
+	        	.st2{clip-path:url(#SVGID_2_);}
+	        	.st3{fill:#FFFFFF;}
+	        	.st4{clip-path:url(#SVGID_4_);fill:#009BDE;}
+	        	.st5{clip-path:url(#SVGID_4_);fill:none;stroke:#000000;stroke-width:2.8812;stroke-linejoin:round;stroke-miterlimit:3.864;}
+	        	.st6{clip-path:url(#SVGID_6_);}
+	        	.st7{clip-path:url(#SVGID_8_);}
+	        	.st8{clip-path:url(#SVGID_10_);}
+	        	.st9{clip-path:url(#SVGID_12_);}
+	        	.st10{clip-path:url(#SVGID_14_);}
+	        	.st11{clip-path:url(#SVGID_16_);}
+		        .st12{clip-path:url(#SVGID_18_);fill:none;stroke:#000000;stroke-width:2.5;}
+	        </style>
+	        <polygon class="st0" points="84.6,89.1 110.2,89.1 110.2,52.8 125.1,89 157.7,89 132,51.4 148.7,18.9 119.5,18.9 110.6,46.1 
+	        	110.6,1.4 84.6,1.4 "/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_1_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_2_">
+	        		<use xlink:href="#SVGID_1_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<polygon class="st1" points="84.6,89.1 110.2,89.1 110.2,52.8 125.1,89 157.7,89 132,51.4 148.7,18.9 119.5,18.9 110.6,46.1 
+	        		110.6,1.4 84.6,1.4 	"/>
+	        	<path class="st2" d="M90.9,80.8c0.5,0.3,0.8,0.7,0.9,1.4h-0.7c-0.1-0.4-0.3-0.7-0.5-0.8c-0.3-0.2-0.6-0.3-1-0.3
+	        		c-0.5,0-0.9,0.2-1.2,0.5c-0.3,0.4-0.5,0.9-0.5,1.6c0,0.6,0.1,1.1,0.4,1.5c0.3,0.4,0.7,0.6,1.3,0.6c0.5,0,0.9-0.1,1.2-0.4
+	        		c0.3-0.3,0.5-0.7,0.5-1.3h-1.6V83H92v2.8h-0.5l-0.2-0.7c-0.2,0.3-0.4,0.4-0.6,0.5c-0.3,0.2-0.7,0.3-1.2,0.3c-0.6,0-1.1-0.2-1.6-0.6
+	        		c-0.5-0.5-0.7-1.2-0.7-2.1c0-0.9,0.2-1.6,0.7-2.1c0.4-0.5,1-0.7,1.7-0.7C90.1,80.5,90.6,80.6,90.9,80.8"/>
+	        	<path class="st2" d="M93,80.6h1l1.5,4.4l1.5-4.4h1v5.2h-0.7v-3.1c0-0.1,0-0.3,0-0.5c0-0.2,0-0.5,0-0.8l-1.5,4.4h-0.7l-1.5-4.4v0.2
+	        		c0,0.1,0,0.3,0,0.6c0,0.3,0,0.4,0,0.6v3.1H93V80.6z"/>
+	        	<path class="st2" d="M99,80.6h2.2c0.6,0,1,0.2,1.3,0.5c0.2,0.2,0.2,0.5,0.2,0.7c0,0.3-0.1,0.6-0.3,0.8c-0.1,0.1-0.2,0.2-0.4,0.3
+	        		c0.3,0.1,0.5,0.2,0.6,0.3c0.2,0.2,0.3,0.5,0.3,0.9c0,0.3-0.1,0.6-0.3,0.9c-0.3,0.4-0.8,0.6-1.5,0.6H99V80.6z M101.2,85.2
+	        		c0.4,0,0.7-0.1,0.9-0.4c0.1-0.2,0.2-0.3,0.2-0.6c0-0.4-0.2-0.6-0.5-0.8c-0.2-0.1-0.4-0.1-0.7-0.1h-1.4v1.8H101.2z M101,82.8
+	        		c0.3,0,0.5,0,0.7-0.1c0.3-0.1,0.4-0.4,0.4-0.7c0-0.3-0.1-0.6-0.4-0.7c-0.2-0.1-0.4-0.1-0.7-0.1h-1.3v1.6H101z"/>
+	        </g>
+	        <polygon points="103.9,80.6 104.6,80.6 104.6,82.8 107.3,82.8 107.3,80.6 108,80.6 108,85.8 107.3,85.8 107.3,83.4 104.6,83.4 
+	        	104.6,85.8 103.9,85.8 "/>
+	        <polygon class="st3" points="96.6,3.9 96.6,7.4 93.7,5.8 92.9,7 96.5,9.1 96.5,15.6 98,15.6 98,9.2 101.7,7 101,5.7 97.9,7.5 
+	        	97.9,3.9 "/>
+	        <polygon class="st3" points="97.9,27.1 97.9,23.6 100.8,25.3 101.6,24 98,21.9 98,15.4 96.5,15.4 96.5,21.8 92.9,24 93.5,25.3 
+	        	96.6,23.6 96.6,27.1 "/>
+	        <polygon class="st3" points="107.8,20.8 104.8,19.1 107.6,17.4 106.9,16.1 103.3,18.2 97.7,14.9 97,16.2 102.5,19.4 102.6,23.7 
+	        	104,23.7 104,20.2 107.1,22 "/>
+	        <polygon class="st3" points="86.9,10.3 89.9,12.1 87,13.7 87.7,15 91.4,13 96.9,16.3 97.7,15.1 92.1,11.8 92.2,7.5 90.7,7.4 
+	        	90.7,10.9 87.6,9.1 "/>
+	        <polygon class="st3" points="107.1,9.2 104.1,11 104,7.7 102.6,7.6 102.6,11.8 97,15 97.7,16.3 103.3,13.1 107,15.2 107.7,14 
+	        	104.7,12.2 107.8,10.4 "/>
+	        <polygon class="st3" points="87.6,22 90.6,20.4 90.6,23.7 92,23.7 92.1,19.6 97.8,16.4 97.1,15.1 91.5,18.3 87.8,16.1 87,17.3 
+	        	90,19.1 86.9,20.8 "/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_3_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_4_">
+	        		<use xlink:href="#SVGID_3_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<path class="st4" d="M31.1,18.9h50.3L65.8,42.2c5.3-0.2,9.4,1.8,12,6.4c2.6,4.6,1.8,9.6-4.1,18L57.9,88.5H34.4l20.3-28.9
+	        		c1.7-2.7,2.5-3.8,1.8-6.3c-1-3.1-4.1-3.7-7.4-3.7l-10.4-0.3l15.9-22.3H31.1V18.9z"/>
+	        	<path class="st5" d="M31.1,18.9h50.3L65.8,42.2c5.3-0.2,9.4,1.8,12,6.4c2.6,4.6,1.8,9.6-4.1,18L57.9,88.5H34.4l20.3-28.9
+	        		c1.7-2.7,2.5-3.8,1.8-6.3c-1-3.1-4.1-3.7-7.4-3.7l-10.4-0.3l15.9-22.3H31.1V18.9z"/>
+	        </g>
+	        <polygon class="st0" points="4.1,97.7 2.2,102.7 2.2,97.7 0,97.7 0,108.9 2.2,108.9 2.2,103.2 4.3,108.9 6.7,108.9 4.3,102.9 
+	        	6.4,97.7 "/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_5_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_6_">
+	        		<use xlink:href="#SVGID_5_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<path class="st6" d="M12.2,94.4c-0.6,0-1.1,0.5-1.1,1.1c0,0.6,0.5,1.1,1.1,1.1c0.6,0,1.1-0.5,1.1-1.1
+	        		C13.3,94.9,12.8,94.4,12.2,94.4 M9.1,94.4c-0.6,0-1.1,0.5-1.1,1.1c0,0.6,0.5,1.1,1.1,1.1c0.6,0,1.1-0.5,1.1-1.1
+	        		C10.3,94.9,9.8,94.4,9.1,94.4 M11.4,105.3H9.8l0.3-1.6c0.2-0.9,0.3-2.1,0.4-3.2c0.1,1.2,0.2,1.9,0.5,3L11.4,105.3z M9.4,97.7
+	        		l-2.6,11.3h2.2l0.4-1.9h2.3l0.4,1.9h2.4l-2.7-11.3H9.4z"/>
+	        </g>
+	        <polygon points="15.4,97.7 15.4,108.9 20,108.9 20,106.8 17.7,106.8 17.7,97.7 "/>
+	        <polygon points="19.8,97.7 19.8,99.7 21.6,99.7 21.6,108.9 23.8,108.9 23.8,99.7 25.6,99.7 25.6,97.7 "/>
+	        <polygon points="26.4,97.7 26.4,108.9 31,108.9 31,106.9 28.7,106.9 28.7,104.3 30.7,104.3 30.7,102.2 28.7,102.2 28.7,99.7 
+	        	30.9,99.7 30.9,97.7 "/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_7_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_8_">
+	        		<use xlink:href="#SVGID_7_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<path class="st7" d="M40.5,97.7v8.1c0,0.9,0,1.1,0.2,1.5c0.4,1.2,1.5,1.9,3.2,1.9c2.3,0,3.4-1,3.4-3.1v-8.4h-2.2v7.5
+	        		c0,1.6-0.2,2-1.1,2c-0.8,0-1.1-0.5-1.1-2v-7.5H40.5z"/>
+	        	<path class="st7" d="M48.9,97.7v11.3h2.2v-5.4c0-0.3-0.1-1-0.1-1.5l2.8,6.8h2.1V97.7h-2.3v5.3c0,0.5,0.1,1,0.2,1.6L51,97.7H48.9z"
+	        		/>
+	        	<path class="st7" d="M59.9,99.6c1.5,0.1,2.3,1.4,2.3,3.7c0,2.2-0.8,3.5-2.3,3.5V99.6z M57.7,97.7v11.3h2.2c3,0,4.6-1.9,4.6-5.6
+	        		c0-1.9-0.5-3.5-1.4-4.5c-0.8-0.9-1.8-1.2-3.4-1.2H57.7z"/>
+	        </g>
+	        <polygon class="st0" points="69.6,97.7 69.6,108.9 71.8,108.9 71.8,103.2 73.9,108.9 76.3,108.9 73.9,102.9 76,97.7 73.7,97.7 
+	        	71.8,102.7 71.8,97.7 "/>
+	        <polygon points="77.3,97.7 77.3,108.9 81.8,108.9 81.8,106.8 79.5,106.8 79.5,97.7 "/>
+	        <rect x="82.8" y="97.7" width="2.2" height="11.3"/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_9_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_10_">
+	        		<use xlink:href="#SVGID_9_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<path class="st8" d="M87.4,97.7l-1,11.3h2.4l0.3-8.1c0.1,1.2,0.1,1.2,0.3,2.1c0.1,0.6,0.1,0.8,0.2,0.9l1,5.1h1.7l1-5.5
+	        		c0.2-1.1,0.3-1.6,0.3-2.6l0.6,8.1h2.3l-1.2-11.3h-3l-0.9,6.7l-1.1-6.7H87.4z"/>
+	        	<path class="st8" d="M101.5,105.3h-1.6l0.3-1.6c0.2-0.9,0.3-2.1,0.4-3.2c0.1,1.2,0.2,1.9,0.5,3L101.5,105.3z M99.6,97.7l-2.6,11.3
+	        		h2.2l0.4-1.9h2.3l0.4,1.9h2.4l-2.7-11.3H99.6z"/>
+	        </g>
+	        <polygon points="104.4,97.7 104.4,99.7 106.2,99.7 106.2,108.9 108.4,108.9 108.4,99.7 110.2,99.7 110.2,97.7 "/>
+	        <polygon points="111,97.7 111,108.9 115.6,108.9 115.6,106.9 113.3,106.9 113.3,104.3 115.3,104.3 115.3,102.2 113.3,102.2 
+	        	113.3,99.7 115.5,99.7 115.5,97.7 "/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_11_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_12_">
+	        		<use xlink:href="#SVGID_11_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<path class="st9" d="M122.8,97.7c-0.5-0.2-0.7-0.2-1.2-0.2c-2.7,0-4.8,2.6-4.8,5.8c0,3.3,2.2,5.8,5,5.8c0.4,0,0.6,0,1-0.2v-2.1
+	        		c-0.4,0.1-0.6,0.2-0.9,0.2c-1.6,0-2.8-1.6-2.8-3.6c0-2.2,1.1-3.6,2.8-3.6c0.3,0,0.5,0,0.8,0.1V97.7z"/>
+	        </g>
+	        <polygon points="124.4,97.7 124.4,108.9 126.6,108.9 126.6,104.2 128.8,104.2 128.8,108.9 131.1,108.9 131.1,97.7 128.8,97.7 
+	        	128.8,102.1 126.6,102.1 126.6,97.7 "/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_13_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_14_">
+	        		<use xlink:href="#SVGID_13_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<path class="st10" d="M132.8,97.7v11.3h2.2v-5.4c0-0.3-0.1-1-0.1-1.5l2.8,6.8h2.1V97.7h-2.3v5.3c0,0.5,0.1,1,0.2,1.6l-2.8-6.8
+	        		H132.8z"/>
+	        </g>
+	        <rect x="141.6" y="97.7" width="2.2" height="11.3"/>
+	        <polygon points="145.6,97.7 145.6,108.9 147.8,108.9 147.8,103.2 149.9,108.9 152.2,108.9 149.9,102.9 152,97.7 149.7,97.7 
+	        	147.8,102.7 147.8,97.7 "/>
+	        <polygon class="st0" points="156.9,97.7 156.9,108.9 159.1,108.9 159.1,103.2 161.2,108.9 163.6,108.9 161.2,102.9 163.3,97.7 
+	        	161,97.7 159.1,102.7 159.1,97.7 "/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_15_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_16_">
+	        		<use xlink:href="#SVGID_15_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<path class="st11" d="M166.8,99.4c0.7,0,0.9,0,1.1,0.1c0.5,0.2,0.7,0.7,0.7,1.5c0,0.9-0.5,1.5-1.5,1.5c-0.1,0-0.2,0-0.3,0V99.4z
+	        		 M164.6,97.7v11.3h2.2v-5.2l2,5.2h2.4l-2-5.1c1.1-0.7,1.6-1.6,1.6-2.8c0-1.2-0.5-2.3-1.3-2.8c-0.6-0.4-1.3-0.5-2.5-0.5H164.6z"/>
+	        	<path class="st11" d="M172.4,97.7v8.1c0,0.9,0,1.1,0.2,1.5c0.4,1.2,1.5,1.9,3.2,1.9c2.3,0,3.4-1,3.4-3.1v-8.4h-2.2v7.5
+	        		c0,1.6-0.2,2-1.1,2c-0.8,0-1.1-0.5-1.1-2v-7.5H172.4z"/>
+	        	<path class="st11" d="M185.5,98c-0.7-0.4-1.3-0.6-2-0.6c-1.8,0-3,1.4-3,3.3c0,1.4,0.5,2.3,2.1,3.4c1.2,0.8,1.3,1,1.3,1.7
+	        		c0,0.7-0.5,1.2-1.3,1.2c-0.6,0-1-0.2-1.7-0.6v2.1c0.6,0.4,1.2,0.6,2,0.6c1.8,0,3.1-1.4,3.1-3.5c0-0.7-0.2-1.2-0.5-1.7
+	        		c-0.3-0.5-0.6-0.7-1.7-1.6c-0.9-0.7-1.2-1.1-1.2-1.7c0-0.7,0.4-1.1,1.1-1.1c0.5,0,1,0.2,1.6,0.7V98z"/>
+	        </g>
+	        <polygon points="187.5,97.7 187.5,108.9 192,108.9 192,106.9 189.7,106.9 189.7,104.3 191.7,104.3 191.7,102.2 189.7,102.2 
+	        	189.7,99.7 192,99.7 192,97.7 "/>
+	        <g>
+	        	<defs>
+	        		<rect id="SVGID_17_" x="0" y="0" width="192" height="109.1"/>
+	        	</defs>
+	        	<clipPath id="SVGID_18_">
+	        		<use xlink:href="#SVGID_17_"  style="overflow:visible;"/>
+	        	</clipPath>
+	        	<line class="st12" x1="33" y1="103.6" x2="36.1" y2="103.6"/>
+	        </g>
+          </svg>
+          )rawliteral");
+
+          Client.println("</div>");
+          Client.println("<h2>Hof Tor Steuerung</h2>");
+          Client.println("<hr />");
+          Client.println("<table><tr>");
+
+          // TOR AUF
+          Client.println("<td><input style='font-size:16pt;");
+          Client.print("font-weight:bold;");
+          Client.print(" background-color:#76FA5F;");
+          Client.print(" width:200px; height:80px;");
+          Client.print(" cursor:pointer;");
+          Client.print(" border-radius:5px;border:2px solid black;'");
+          Client.print(" type='button'");
+          Client.println(" onClick=\"location.href='TorAuf'\"");
+          Client.println(" value='Tor Öffnen'>");
+          Client.println("</td>");
+
+          // TOR ZU
+          Client.println("<td><input style='font-size:16pt;");
+          Client.print("font-weight:bold;");
+          Client.print(" background-color:#FF6565;");
+          Client.print(" width:200px; height:80px;");
+          Client.print(" cursor:pointer;");
+          Client.print(" border-radius:5px;border:2px solid black;'");
+          Client.print(" type='button'");
+          Client.println(" onClick=\"location.href='TorZu'\"");
+          Client.println(" value='Tor Schließen'>");
+          Client.println("</td>");
+
+          Client.println("</tr></table>");
+          Client.println("<hr />");
+
+          Client.print("<b>Client IP: ");
+          Client.print(Client.remoteIP());
+          Client.print("</b>");
+
+          Client.print("<br><b>ESP IP: ");
+          Client.print(WiFi.localIP());
+          Client.print("</b>");
+
+          Client.println("</body>");
+          Client.println("</html>");
+          Client.println();
+
+          break;
+        }
+
+        if (Zeichen == '\n') SeiteAufbauen = true;
+        else if (Zeichen != '\r') SeiteAufbauen = false;
+
+        delay(1);
+        Client.stop();
+      }
+
+      else if (Zeichen != '\r')
+      {
+        SchaltungLesen += Zeichen;
+      }
+
+      // TOR STEUERUNG
+      if (SchaltungLesen.indexOf("TorAuf") > 0)
+      {
+        digitalWrite(TOR_AUF, HIGH);
+        delay(500);
+        digitalWrite(TOR_AUF, LOW);
+      }
+
+      if (SchaltungLesen.indexOf("TorZu") > 0)
+      {
+        digitalWrite(TOR_ZU, HIGH);
+        delay(500);
+        digitalWrite(TOR_ZU, LOW);
+      }
+    }
+  }
+  }
+}
